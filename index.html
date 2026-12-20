@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DARKO - Ghost Hunter Private Voice Node</title>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- PeerJS for Real-Time Working Voice Chat -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top right, #16222a, #0a0c10 60%);
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header Card */
+    .card {
+      background: rgba(22, 27, 34, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .header-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #0d1117;
+      border: 2px solid #58a6ff;
+      box-shadow: 0 0 12px rgba(88, 166, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+    }
+
+    .brand-text h1 {
+      font-size: 18px;
+      letter-spacing: 1.5px;
+      color: #4dc9ff;
+      font-weight: 700;
+    }
+
+    .brand-text p {
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      color: #8b949e;
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #8b949e;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #6e7681;
+    }
+
+    .dot.active {
+      background: #3fb950;
+      box-shadow: 0 0 8px #3fb950;
+    }
+
+    /* Room Link Card */
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      color: #8b949e;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .input-box {
+      width: 100%;
+      background: #0d1117;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 15px;
+      color: #e6edf3;
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 14px;
+    }
+
+    .input-box::placeholder {
+      color: #484f58;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-paste {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+
+    .btn-connect {
+      flex: 1.6;
+      background: linear-gradient(90deg, #7950f2, #3bc9db);
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(59, 201, 219, 0.35);
+    }
+
+    .btn-disconnect {
+      background: linear-gradient(90deg, #e03131, #f76707);
+      box-shadow: 0 4px 18px rgba(224, 49, 49, 0.35);
+    }
+
+    .status-bar {
+      background: rgba(13, 17, 23, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #c9d1d9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .create-link-btn {
+      background: none;
+      border: 1px solid #4dc9ff;
+      color: #4dc9ff;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    /* Private Access Badge */
+    .access-badge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: #8b949e;
+    }
+
+    .shield-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(63, 185, 80, 0.15);
+      color: #3fb950;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    /* Voice Controls (Visible when connected) */
+    .voice-controls {
+      display: none;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .btn-mute {
+      flex: 1;
+      background: #21262d;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    /* Footer Watermark */
+    .watermark {
+      text-align: center;
+      margin-top: 30px;
+      opacity: 0.35;
+    }
+
+    .watermark h2 {
+      font-size: 20px;
+      letter-spacing: 5px;
+      font-weight: 700;
+    }
+
+    .watermark p {
+      font-size: 10px;
+      letter-spacing: 3px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Top Header Card -->
+    <div class="card header-card">
+      <div class="brand-info">
+        <div class="avatar">👻</div>
+        <div class="brand-text">
+          <h1>GHOST HUNTER</h1>
+          <p>PRIVATE VOICE NODE</p>
+        </div>
+      </div>
+      <div class="status-pill">
+        <span class="dot" id="topDot"></span>
+        <span id="topStatus">READY</span>
+      </div>
+    </div>
+
+    <!-- Room Link Card -->
+    <div class="card">
+      <div class="section-label">
+        <span>📡</span> ROOM LINK
+      </div>
+      
+      <input type="text" id="roomInput" class="input-box" placeholder="https://.../chatroom/...">
+
+      <div class="btn-row">
+        <button class="btn btn-paste" onclick="pasteLink()">
+          📋 PASTE
+        </button>
+        <button class="btn btn-connect" id="connectBtn" onclick="toggleConnection()">
+          ⚡ CONNECT
+        </button>
+      </div>
+
+      <div class="status-bar">
+        <div class="status-left">
+          <span class="dot" id="bottomDot"></span>
+          <span id="statusText">Private node ready.</span>
+        </div>
+        <button class="create-link-btn" onclick="createNewRoom()">+ NEW ROOM</button>
+      </div>
+
+      <!-- Mute / Copy Link Controls -->
+      <div class="voice-controls" id="voiceControls">
+        <button class="btn btn-mute" id="muteBtn" onclick="toggleMute()">🎤 MUTE</button>
+        <button class="btn btn-mute" onclick="copyCurrentLink()">🔗 COPY LINK</button>
+      </div>
+    </div>
+
+    <!-- Approved Users Only Card -->
+    <div class="card access-badge">
+      <div class="shield-icon">🛡️</div>
+      <span>PRIVATE ACCESS • APPROVED USERS ONLY</span>
+    </div>
+
+    <!-- Bottom Watermark -->
+    <div class="watermark">
+      <h2>GHOST HUNTER</h2>
+      <p>PRIVATE SERVER NODE</p>
+    </div>
+  </div>
+
+  <!-- Hidden Audio Element for Remote Voice -->
+  <audio id="remoteAudio" autoplay></audio>
+
+  <script>
+    // Initialize Telegram Mini App
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    let peer = null;
+    let localStream = null;
+    let currentCall = null;
+    let isConnected = false;
+    let isMuted = false;
+
+    const roomInput = document.getElementById('roomInput');
+    const statusText = document.getElementById('statusText');
+    const topStatus = document.getElementById('topStatus');
+    const topDot = document.getElementById('topDot');
+    const bottomDot = document.getElementById('bottomDot');
+    const connectBtn = document.getElementById('connectBtn');
+    const voiceControls = document.getElementById('voiceControls');
+
+    // Check if URL already has a room parameter
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('room')) {
+      roomInput.value = window.location.href;
+    }
+
+    // Paste Button Function
+    async function pasteLink() {
+      try {
+        const text = await navigator.clipboard.readText();
+        roomInput.value = text;
+        updateStatus("Link pasted. Ready to connect.", false);
+      } catch (err) {
+        alert("Clipboard permission denied. Please paste manually.");
+      }
+    }
+
+    // Generate a New Private Room Link
+    async function createNewRoom() {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        alert("Microphone permission is required for voice chat!");
+        return;
+      }
+
+      const roomId = "ghost-" + Math.random().toString(36).substring(2, 9);
+      peer = new Peer(roomId);
+
+      peer.on('open', (id) => {
+        const shareUrl = `${window.location.origin}${window.location.pathname}?room=${id}`;
+        roomInput.value = shareUrl;
+        isConnected = true;
+        setConnectedUI("Room created! Waiting for peer...");
+      });
+
+      // Answer incoming voice call in this room
+      peer.on('call', (call) => {
+        call.answer(localStream);
+        currentCall = call;
+        call.on('stream', (remoteStream) => {
+          document.getElementById('remoteAudio').srcObject = remoteStream;
+          updateStatus("Connected • Voice Active 🔊", true);
+        });
+      });
+    }
+
+    // Connect / Disconnect Toggle
+    async function toggleConnection() {
+      if (isConnected) {
+        disconnectNode();
+        return;
+      }
+
+      const inputVal = roomInput.value.trim();
+      if (!inputVal) {
+        alert("Please paste a room link or click '+ NEW ROOM' first!");
+        return;
+      }
+
+      // Extract room ID from link
+      let targetRoomId = inputVal;
+      if (inputVal.includes("room=")) {
+        targetRoomId = inputVal.split("room=")[1].split("&")[0];
+      } else if (inputVal.includes("/")) {
+        targetRoomId = inputVal.split("/").pop();
+      }
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        alert("Microphone access denied! Allow mic to use Voice Node.");
+        return;
+      }
+
+      updateStatus("Connecting to private node...", false);
+      peer = new Peer();
+
+      peer.on('open', () => {
+        const call = peer.call(targetRoomId, localStream);
+        currentCall = call;
+        isConnected = true;
+        setConnectedUI("Connecting voice stream...");
+
+        call.on('stream', (remoteStream) => {
+          document.getElementById('remoteAudio').srcObject = remoteStream;
+          updateStatus("Connected • Encrypted Voice Active", true);
+        });
+
+        call.on('close', () => disconnectNode());
+      });
+
+      peer.on('error', (err) => {
+        alert("Connection failed: Room not found or offline.");
+        disconnectNode();
+      });
+    }
+
+    function disconnectNode() {
+      if (currentCall) currentCall.close();
+      if (peer) peer.destroy();
+      if (localStream) localStream.getTracks().forEach(track => track.stop());
+      
+      isConnected = false;
+      connectBtn.innerHTML = "⚡ CONNECT";
+      connectBtn.classList.remove("btn-disconnect");
+      voiceControls.style.display = "none";
+      topStatus.innerText = "READY";
+      topDot.classList.remove("active");
+      bottomDot.classList.remove("active");
+      statusText.innerText = "Private node ready.";
+    }
+
+    function setConnectedUI(msg) {
+      connectBtn.innerHTML = "✖ DISCONNECT";
+      connectBtn.classList.add("btn-disconnect");
+      voiceControls.style.display = "flex";
+      topStatus.innerText = "LIVE";
+      topDot.classList.add("active");
+      bottomDot.classList.add("active");
+      statusText.innerText = msg;
+    }
+
+    function updateStatus(msg, active) {
+      statusText.innerText = msg;
+      if (active) {
+        topDot.classList.add("active");
+        bottomDot.classList.add("active");
+      }
+    }
+
+    function toggleMute() {
+      if (!localStream) return;
+      isMuted = !isMuted;
+      localStream.getAudioTracks()[0].enabled = !isMuted;
+      document.getElementById('muteBtn').innerText = isMuted ? "🔇 UNMUTE" : "🎤 MUTE";
+    }
+
+    function copyCurrentLink() {
+      navigator.clipboard.writeText(roomInput.value);
+      alert("Room link copied! Send it to your friend.");
+    }
+  </script>
+</body>
+</html>
